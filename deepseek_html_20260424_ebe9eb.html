@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Peta Toponimi Bandung · Interaktif</title>
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Font Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            font-family: 'Poppins', sans-serif;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+            min-height: 480px;
+            border-radius: 18px;
+            border: 2px solid #ddd0c0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            z-index: 1;
+        }
+        .custom-popup {
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #2e3b2c;
+            max-width: 260px;
+        }
+        .custom-popup strong {
+            color: #1e4a2b;
+            font-size: 1.05rem;
+            display: block;
+            margin-bottom: 6px;
+            border-bottom: 1px dotted #b99e7c;
+            padding-bottom: 4px;
+        }
+        .custom-popup .type-badge {
+            display: inline-block;
+            background: #4a6b3f;
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 10px;
+            border-radius: 20px;
+            margin-top: 8px;
+            letter-spacing: 0.3px;
+        }
+        .leaflet-control-reset {
+            background: white;
+            border: 1px solid #b7a58b;
+            color: #3c5a32;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
+            font-size: 0.85rem;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            transition: all 0.15s;
+            margin-right: 8px !important;
+            margin-bottom: 8px !important;
+            pointer-events: auto;
+        }
+        .leaflet-control-reset:hover {
+            background: #3c5a32;
+            color: white;
+            border-color: #3c5a32;
+        }
+        .leaflet-control-attribution {
+            font-size: 10px;
+            background: rgba(255,250,240,0.75);
+            border-radius: 12px 0 0 0;
+            padding: 2px 8px;
+        }
+        .info-hint {
+            background: rgba(255,250,240,0.8);
+            padding: 4px 12px;
+            border-radius: 30px;
+            backdrop-filter: blur(4px);
+            border: 1px solid #d4c1ae;
+            font-size: 0.8rem;
+            color: #3c4f35;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <script>
+        (function(){
+            // Pusat disesuaikan (sekitar SMPN 3 dan Otista)
+            const bandungCenter = [-6.9292, 107.6055];
+            
+            const map = L.map('map', {
+                center: bandungCenter,
+                zoom: 14,
+                zoomControl: true,
+                attributionControl: true
+            });
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; CartoDB',
+                subdomains: 'abcd',
+                maxZoom: 19,
+                minZoom: 11
+            }).addTo(map);
+
+            // ----- Data titik sesuai Google Maps + tambahan Braga & Asia Afrika -----
+            const locations = [
+                {
+                    name: 'Jalan Balonggede',
+                    lat: -6.926897,
+                    lng: 107.607067,
+                    desc: '<strong>Balonggede</strong><br>Balong (kolam) + Gede (besar). Dahulu terdapat kolam besar dekat Pendopo.',
+                    factor: '🌿 Faktor alam (hidrologi)',
+                    type: 'alam',
+                    extra: 'Toponimi from nature · kolam raksasa masa lalu.'
+                },
+                {
+                    name: 'Jalan Pasirkoja',
+                    lat: -6.927134,
+                    lng: 107.602914,
+                    desc: '<strong>Pasirkoja</strong><br><i>Pasir</i> (bukit kecil) + <i>Koja</i>. Kawasan berbukit di masa lalu.',
+                    factor: '🌿 Faktor alam (geomorfologi)',
+                    type: 'alam',
+                    extra: 'Jejak bentang alam: perbukitan kecil.'
+                },
+                {
+                    name: 'Tegalega',
+                    lat: -6.934101,
+                    lng: 107.604900,
+                    desc: '<strong>Tegalega</strong><br>Tegal (tanah lapang) + Lega (luas). Padang rumput luas, dulu pacuan kuda.',
+                    factor: '🌿 Faktor alam (bentang lahan)',
+                    type: 'alam',
+                    extra: 'Ruang terbuka hijau bersejarah.'
+                },
+                {
+                    name: 'Jalan Dewi Sartika',
+                    lat: -6.928363,
+                    lng: 107.605680,
+                    desc: '<strong>Jalan Dewi Sartika</strong><br>Pahlawan perintis pendidikan perempuan. Sakola Istri pertama.',
+                    factor: '👤 Faktor sosial (tokoh)',
+                    type: 'tokoh',
+                    extra: 'Antroponim · penghormatan pahlawan pendidikan.'
+                },
+                {
+                    name: 'Jalan Otto Iskandar Dinata',
+                    lat: -6.929014,
+                    lng: 107.603548,
+                    desc: '<strong>Jalan Otto Iskandar Dinata (Otista)</strong><br>“Si Jalak Harupat”, pejuang kemerdekaan.',
+                    factor: '👤 Faktor sosial (tokoh)',
+                    type: 'tokoh',
+                    extra: 'Antroponim · keberanian melawan kolonial.'
+                },
+                {
+                    name: 'Jalan Moch. Toha',
+                    lat: -6.932298,
+                    lng: 107.606552,
+                    desc: '<strong>Jalan Mohammad Toha</strong><br>Pahlawan muda Bandung Lautan Api, ledakkan gudang mesiu.',
+                    factor: '⚔️ Faktor sejarah & tokoh',
+                    type: 'sejarah',
+                    extra: 'Mengenang perjuangan Bandung Lautan Api.'
+                },
+                {
+                    name: 'SMPN 3 Bandung',
+                    lat: -6.929204,
+                    lng: 107.605554,
+                    desc: '<strong>SMPN 3 Bandung</strong><br>Lokasi sekolah kalian! Titik kumpul dalam menjelajah toponimi sekitar.',
+                    factor: '🏫 Faktor sosial (pendidikan)',
+                    type: 'tokoh',
+                    extra: 'Basecamp pembelajaran toponimi.'
+                },
+                {
+                    name: 'Jalan Braga',
+                    lat: -6.918415,
+                    lng: 107.609577,
+                    desc: '<strong>Braga</strong><br>Dari “Ngabaraga” (bergaya). Pusat mode sejak kolonial.',
+                    factor: '👥 Sosial‑budaya & sejarah',
+                    type: 'sejarah',
+                    extra: 'Dulu jalan setapak, kini ikon heritage.'
+                },
+                {
+                    name: 'Jalan Asia Afrika',
+                    lat: -6.921424,
+                    lng: 107.609769,
+                    desc: '<strong>Jalan Asia Afrika</strong><br>Dulu Groote Postweg, diubah untuk Konferensi Asia Afrika 1955.',
+                    factor: '⚔️ Faktor sejarah (peristiwa)',
+                    type: 'sejarah',
+                    extra: 'Saksi bisu KAA, simbol solidaritas.'
+                }
+            ];
+
+            function getMarkerIcon(factorType) {
+                let color = '#3f7843'; // alam
+                if (factorType === 'tokoh') color = '#a1582e';
+                else if (factorType === 'sejarah') color = '#6a3e2e';
+                return L.divIcon({
+                    className: 'custom-marker',
+                    html: `<div style="background-color: ${color}; width: 28px; height: 28px; border-radius: 50% 50% 50% 4px; transform: rotate(45deg); border: 3px solid white; box-shadow: 0 4px 8px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center;"><div style="transform: rotate(-45deg); color: white; font-weight: bold; font-size: 18px;">📍</div></div>`,
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 28],
+                    popupAnchor: [0, -24]
+                });
+            }
+
+            locations.forEach(loc => {
+                const marker = L.marker([loc.lat, loc.lng], {
+                    icon: getMarkerIcon(loc.type),
+                    riseOnHover: true
+                });
+                
+                const popupHtml = `
+                    <div class="custom-popup">
+                        ${loc.desc}
+                        <div style="margin-top: 10px; background: #f6efe7; padding: 6px 10px; border-radius: 12px;">
+                            <span style="font-weight:600;">🔍 Faktor dominan:</span> ${loc.factor}
+                        </div>
+                        <span class="type-badge">${loc.extra}</span>
+                        <div style="margin-top:8px; font-size:0.8rem; color:#6b5a48;"><i>🔎 Klik titik lain untuk membandingkan</i></div>
+                    </div>
+                `;
+                marker.bindPopup(popupHtml, { maxWidth: 280, minWidth: 220 });
+                marker.addTo(map);
+            });
+
+            // Skala
+            L.control.scale({ imperial: false, metric: true, position: 'bottomleft' }).addTo(map);
+
+            // Tombol reset
+            const resetControl = L.Control.extend({
+                options: { position: 'bottomright' },
+                onAdd: function() {
+                    const btn = L.DomUtil.create('button', 'leaflet-control-reset');
+                    btn.innerHTML = '⟲ Tampilan awal';
+                    btn.title = 'Kembali ke pusat titik';
+                    L.DomEvent.disableClickPropagation(btn);
+                    L.DomEvent.on(btn, 'click', function(e){
+                        L.DomEvent.stopPropagation(e);
+                        map.setView(bandungCenter, 14);
+                    });
+                    return btn;
+                }
+            });
+            map.addControl(new resetControl());
+
+            // Info kecil
+            const hintControl = L.Control.extend({
+                options: { position: 'topright' },
+                onAdd: function() {
+                    const div = L.DomUtil.create('div', 'info-hint');
+                    div.innerHTML = '🔎 Klik titik → cerita toponimi';
+                    return div;
+                }
+            });
+            map.addControl(new hintControl());
+
+            // Fit bounds agar semua titik terlihat
+            setTimeout(() => {
+                const group = new L.featureGroup(locations.map(l => L.marker([l.lat, l.lng])));
+                const bounds = group.getBounds();
+                if (bounds.isValid()) {
+                    map.fitBounds(bounds.pad(0.1));
+                }
+            }, 150);
+        })();
+    </script>
+</body>
+</html>
